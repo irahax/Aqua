@@ -70,3 +70,12 @@ jobs:
           aqua search bash
           aqua info bash
           apt-get remove -y aqua-pm
+
+      - name: Upload tested Debian package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqua-pm-${{ matrix.suite }}-amd64
+          path: ${{ env.AQUA_DEB }}
+          if-no-files-found: error
+          retention-days: 14
