@@ -58,6 +58,7 @@ jobs:
           bash ./package-deb.sh
           DEB="$(find . -maxdepth 2 -type f -name 'aqua-pm_*_*.deb' -print -quit)"
           test -n "$DEB"
+          DEB="${DEB#./}"
           echo "AQUA_DEB=$AQUA_SOURCE_DIR/$DEB" >> "$GITHUB_ENV"
 
       - name: Install and smoke test
