@@ -6,8 +6,8 @@ _aqua_completions() {
     commands="install remove purge download search info policy depends rdepends hold unhold update upgrade full-upgrade autoremove clean check verify security history list repos speed theme art doctor demo help version"
 
     case "$prev" in
-        theme) COMPREPLY=( $(compgen -W "list set" -- "$cur") ); return ;;
-        set) COMPREPLY=( $(compgen -W "ocean sakura sunset forest lavender mono" -- "$cur") ); return ;;
+        theme) COMPREPLY=( $(compgen -W "list set reset" -- "$cur") ); return ;;
+        set) COMPREPLY=( $(compgen -W "ocean sakura sunset forest lavender mono graphite nord espresso mint dracula" -- "$cur") ); return ;;
         speed) COMPREPLY=( $(compgen -W "status test apply reset" -- "$cur") ); return ;;
         repos) COMPREPLY=( $(compgen -W "--all" -- "$cur") ); return ;;
         list) COMPREPLY=( $(compgen -W "--installed --upgradable --manual --held" -- "$cur") ); return ;;
