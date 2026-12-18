@@ -1,0 +1,47 @@
+name: Aqua source CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "src/**"
+      - ".github/workflows/aqua-source-ci.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - ".github/workflows/aqua-source-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+          cache-dependency-path: src/go.mod
+      - name: Unit tests
+        working-directory: src
+        run: go test ./...
+      - name: Race tests
+        working-directory: src
+        run: go test -race ./...
+      - name: Static analysis
+        working-directory: src
+        run: go vet ./...
+      - name: Build Debian package
+        working-directory: src
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev
+          bash ./package-deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aqua-pm-0.6.2-debian-amd64
+          path: src/aqua-pm_0.6.2_amd64.deb
+          if-no-files-found: error
+          retention-days: 14

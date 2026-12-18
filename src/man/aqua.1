@@ -1,0 +1,121 @@
+.TH AQUA 1 "December 2026" "Aqua 0.6.2" "User Commands"
+.SH NAME
+aqua \- themed package-management frontend for Debian-family systems
+.SH SYNOPSIS
+.B aqua
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+Aqua is a themed command-line frontend for systems that use APT and dpkg.
+It retains native .deb packages, repository authentication, dependency
+resolution, and the dpkg package database.
+.SH PACKAGE COMMANDS
+.TP
+.B install PACKAGE...
+Install one or more packages after an interactive plan confirmation.
+.TP
+.B remove PACKAGE...
+Remove packages while keeping configuration files.
+.TP
+.B purge PACKAGE...
+Remove packages and package-managed configuration files.
+.TP
+.B download PACKAGE...
+Download package archives without installing them.
+.TP
+.B search QUERY
+Search package names and descriptions.
+.TP
+.B info PACKAGE
+Show package metadata.
+.TP
+.B policy PACKAGE
+Show candidate versions and package origins.
+.TP
+.B depends PACKAGE
+Show package dependencies.
+.TP
+.B rdepends PACKAGE
+Show reverse dependencies.
+.TP
+.B list [--installed|--upgradable|--manual|--held]
+List installed or selected package groups.
+.TP
+.B hold PACKAGE...
+Prevent selected packages from being upgraded.
+.TP
+.B unhold PACKAGE...
+Remove package holds.
+.SH SYSTEM COMMANDS
+.TP
+.B update
+Refresh configured package indexes.
+.TP
+.B upgrade
+Upgrade installed packages.
+.TP
+.B full-upgrade
+Perform a full upgrade that may add or remove packages.
+.TP
+.B autoremove
+Remove automatically installed packages no longer required.
+.TP
+.B clean
+Clear downloaded package archives.
+.TP
+.B check
+Check dependency consistency.
+.TP
+.B verify
+Run dpkg package database and file verification checks.
+.TP
+.B security
+Review selected APT trust overrides and repository options.
+.TP
+.B history [COUNT]
+Show recent transactions from the current APT history log.
+.TP
+.B repos [--all]
+Browse configured package sources.
+.TP
+.B speed [status|test|apply|reset]
+Inspect repository latency and optional index-download settings.
+.SH APPEARANCE
+.TP
+.B theme list
+List available Aqua themes.
+.TP
+.B theme set NAME
+Select and save a theme.
+.TP
+.B theme reset
+Restore the default Ocean theme.
+.TP
+.B art [all]
+Show ASCII cat art.
+.TP
+.B demo
+Preview the animated progress display without changing packages.
+.SH SAFETY
+Package-changing operations require interactive confirmation and display an
+APT simulation first. Aqua refuses package mutations when standard input is
+not an interactive terminal. Repository signature verification remains under
+the host APT configuration. Aqua does not sandbox package maintainer scripts.
+.SH COMPATIBILITY
+Aqua 0.6.2 remains an APT/dpkg frontend for Debian-family systems. Arch Linux
+support is not implemented in this version.
+.SH FILES
+.TP
+.I ~/.config/aqua/config.json
+Per-user theme preference.
+.TP
+.I /etc/apt/apt.conf.d/90aqua-performance
+Optional index-download profile created by
+.B aqua speed apply.
+.SH SEE ALSO
+.BR apt-get (8),
+.BR apt-cache (8),
+.BR dpkg (1),
+.BR apt-mark (8)
+.SH AUTHOR
+IrahaX for Percent Linux.

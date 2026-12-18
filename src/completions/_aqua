@@ -1,0 +1,66 @@
+#compdef aqua
+
+local -a commands
+commands=(
+  'install:Install packages'
+  'remove:Remove packages'
+  'purge:Remove packages and configuration'
+  'download:Download packages without installing'
+  'search:Search package names and descriptions'
+  'info:Show package details'
+  'policy:Show candidate versions and origins'
+  'depends:Show dependencies'
+  'rdepends:Show reverse dependencies'
+  'hold:Hold packages'
+  'unhold:Unhold packages'
+  'update:Refresh package indexes'
+  'upgrade:Upgrade installed packages'
+  'full-upgrade:Perform a full upgrade'
+  'autoremove:Remove unused dependencies'
+  'clean:Clear downloaded package archives'
+  'check:Check dependency consistency'
+  'verify:Verify installed package files'
+  'security:Review package trust settings'
+  'history:Show package transaction history'
+  'list:List installed packages'
+  'repos:Browse configured repositories'
+  'speed:Inspect download settings'
+  'theme:Choose an Aqua theme'
+  'art:Show ASCII cats'
+  'doctor:Check system requirements'
+  'demo:Preview the progress animation'
+  'help:Show help'
+  'version:Show version'
+)
+
+_arguments -C \
+  '1:command:->command' \
+  '*:argument:->argument'
+
+case $state in
+  command)
+    _describe 'Aqua command' commands
+    ;;
+  argument)
+    case $words[2] in
+      theme)
+        _values 'theme action' list set reset
+        if [[ $words[3] == set ]]; then
+          _values 'theme' ocean sakura sunset forest lavender mono graphite nord espresso mint dracula
+        fi
+        ;;
+      speed)
+        _values 'speed action' status test apply reset
+        ;;
+      repos)
+        _values 'option' --all
+        ;;
+      list)
+        _values 'filter' --installed --upgradable --manual --held
+        ;;
+      history)
+        _values 'count' 5 10 20 50
+        ;;
+    esac
+    ;;
+esac
