@@ -1,4 +1,4 @@
-.TH AQUA 1 "December 2026" "Aqua 0.6.1" "User Commands"
+.TH AQUA 1 "December 2026" "Aqua 0.6.2" "User Commands"
 .SH NAME
 aqua \- themed package-management frontend for Debian-family systems
 .SH SYNOPSIS
@@ -88,6 +88,9 @@ List available Aqua themes.
 .B theme set NAME
 Select and save a theme.
 .TP
+.B theme reset
+Restore the default Ocean theme.
+.TP
 .B art [all]
 Show ASCII cat art.
 .TP
@@ -99,8 +102,8 @@ APT simulation first. Aqua refuses package mutations when standard input is
 not an interactive terminal. Repository signature verification remains under
 the host APT configuration. Aqua does not sandbox package maintainer scripts.
 .SH COMPATIBILITY
-Aqua targets Debian and Debian-derived distributions that provide APT and
-dpkg. It is not intended for RPM, Arch, Alpine, or non-APT systems.
+Aqua 0.6.2 remains an APT/dpkg frontend for Debian-family systems. Arch Linux
+support is not implemented in this version.
 .SH FILES
 .TP
 .I ~/.config/aqua/config.json
@@ -116,4 +119,3 @@ Optional index-download profile created by
 .BR apt-mark (8)
 .SH AUTHOR
 IrahaX for Percent Linux.
-Made with love by IrahaX for Percentlinux and other Debian based Linux / gnu's.
