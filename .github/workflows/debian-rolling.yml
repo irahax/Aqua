@@ -1,6 +1,9 @@
 name: Debian rolling compatibility
 
 on:
+  push:
+    branches:
+      - compat/debian-forky-sid-ci
   pull_request:
     paths:
       - ".github/workflows/debian-rolling.yml"
