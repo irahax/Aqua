@@ -10,6 +10,8 @@ Aqua 0.6.1 is designed for Linux distributions that provide **APT and dpkg**. It
 |---|:---:|---|---|
 | **Percent Linux (default)** | <img src="../assets/percent-linux.webp" width="30" alt="Percent Linux"> | Primary, first-party target | Target distribution; validation on a published Percent Linux build is pending |
 | **Debian 13 amd64** | <img src="https://cdn.simpleicons.org/debian/CE0058" width="30" alt="Debian"> | Upstream base used in development | Development environment validated |
+| **Debian 14 Forky (Testing)** | <img src="https://cdn.simpleicons.org/debian/CE0058" width="30" alt="Debian"> | Rolling Debian testing suite | CI coverage added; validation pending a successful run |
+| **Debian Sid (Unstable)** | <img src="https://cdn.simpleicons.org/debian/CE0058" width="30" alt="Debian"> | Rolling Debian development suite | CI coverage added; validation pending a successful run |
 | Ubuntu | <img src="https://cdn.simpleicons.org/ubuntu/E95420" width="30" alt="Ubuntu"> | Debian-derived; APT and dpkg | Expected compatible; not every release has been tested |
 | Linux Mint | <img src="https://cdn.simpleicons.org/linuxmint/86BE43" width="30" alt="Linux Mint"> | Ubuntu- or Debian-based editions | Expected compatible when APT and dpkg are available |
 | Pop!_OS | <img src="https://cdn.simpleicons.org/popos/48B9C7" width="30" alt="Pop!_OS"> | Ubuntu-based | Expected compatible; not individually certified |
