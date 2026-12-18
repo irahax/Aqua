@@ -435,6 +435,15 @@ The current priority is to keep the package manager dependable, understandable, 
 
 Aqua 0.6.1 does **not** yet provide a GUI, automatic self-updater, rollback snapshots, an Aqua-hosted APT repository, or a full system security audit. Future features should be tracked as planned work until implemented and tested.
 
+## Development: Aqua 0.6.2
+
+The next development snapshot is being prepared separately from the stable 0.6.1 release. It adds five themes (Graphite, Nord, Espresso, Mint, and Dracula), a theme reset command, improved handling of short package-manager error status records, and a dedicated source tree with CI checks.
+
+- [0.6.2 development source](src/)
+- [Arch Linux port assessment](docs/ARCH-PORT.md)
+
+Arch support is not implemented or released yet. The Debian package remains APT/dpkg-only.
+
 ## License
 
 Aqua source code is licensed under the <a href="LICENSE">MIT License</a>. Third-party software retains its respective license.
