@@ -440,9 +440,7 @@ Aqua 0.6.1 does **not** yet provide a GUI, automatic self-updater, rollback snap
 The next development snapshot is being prepared separately from the stable 0.6.1 release. It adds five themes (Graphite, Nord, Espresso, Mint, and Dracula), a theme reset command, improved handling of short package-manager error status records, and a dedicated source tree with CI checks.
 
 - [0.6.2 development source](src/)
-- [Arch Linux port assessment](docs/ARCH-PORT.md)
-
-Arch support is not implemented or released yet. The Debian package remains APT/dpkg-only.
+The 0.6.2 development line remains focused on Debian and APT/dpkg.
 
 ## License
 
