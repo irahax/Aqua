@@ -1,35 +1,36 @@
 # Release and artifact verification
 
-Aqua is distributed under the MIT License. The complete license text is in `LICENSE` and is installed as package copyright documentation.
+Aqua 0.6.2 is packaged as a native Debian package. The project is licensed under the MIT License; see `LICENSE`.
 
-## Build
+## Build the Debian package
+
+Run the build from this directory on a Debian-family system with Go and `dpkg-deb` installed:
 
 ```sh
+go test ./...
+go test -race ./...
+go vet ./...
 ./package-deb.sh
-# Place aqua-pm-0.6.1-source.zip beside the Debian package before signing.
-GPG_KEY_ID="YOUR_KEY_FINGERPRINT" ./sign-release.sh
 ```
 
-## Sign release artifacts with OpenPGP
+The packaging script builds the Aqua binary, stages the runtime files and Debian metadata, and creates a package for the host's dpkg architecture:
 
-A release signature must be created with the publisher's own private key. Never commit or upload a private key.
-
-```sh
-export GPG_KEY_ID="YOUR_PUBLIC_KEY_FINGERPRINT_OR_KEY_ID"
-./sign-release.sh
+```text
+aqua-pm_0.6.2_<architecture>.deb
 ```
 
-This creates `SHA256SUMS.asc`. Publish the package, source ZIP, `SHA256SUMS`, and `SHA256SUMS.asc` together. Publish the corresponding public key or its fingerprint through a separate trusted channel (for example, the project's website or a verified maintainer profile).
+The script runs unit tests and `go vet` before building. The CI workflow additionally runs race tests and uploads the amd64 package as a workflow artifact.
 
-Users can verify the signature and checksums with:
+## Verify a package checksum
+
+When a release publishes a checksum manifest alongside the package, verify it after downloading both files:
 
 ```sh
-gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
 
-A valid checksum only detects accidental or malicious changes when the checksum itself is trusted. The detached OpenPGP signature authenticates the checksum manifest against the publisher's public key.
+A checksum detects changes only when the manifest itself comes from a trusted source. For authenticity, a future release may publish a detached signature for the manifest and make the corresponding public-key fingerprint available through an independent trusted channel.
 
-## GitHub release
+## Release signing
 
-Attach the `.deb`, source ZIP, `SHA256SUMS`, and `SHA256SUMS.asc` to the GitHub Release. Do not mark the release as signed until the signature has been generated and verified with the intended publisher key.
+Do not treat an artifact as signed unless a detached signature has actually been generated and verified with the intended publisher key. The current `package-deb.sh` builds the Debian package; it does not create a source ZIP, checksum manifest, or OpenPGP signature. Never commit or upload a private key.
