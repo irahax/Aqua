@@ -1,11 +1,18 @@
+
 name: Publish Debian rolling builds
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Debian rolling compatibility"]
+    types: [completed]
     branches: [main]
-    paths:
-      - ".github/workflows/publish-debian-rolling.yml"
+
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful Debian rolling workflow run ID"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -13,38 +20,136 @@ permissions:
 
 jobs:
   publish:
-    name: Publish tested Forky and Sid packages
+    name: Publish tested Debian packages
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+
     steps:
-      - name: Download successful Debian CI artifacts
+      - name: Verify source workflow run
+        id: verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh run view "$SOURCE_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json conclusion,headBranch,headSha,workflowName \
+            > run.json
+
+          jq -e '
+            .conclusion == "success" and
+            .headBranch == "main" and
+            .workflowName == "Debian rolling compatibility"
+          ' run.json >/dev/null
+
+          SOURCE_SHA="$(jq -r '.headSha' run.json)"
+
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Download successful CI artifacts
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 50360089129
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.run_id }}
+          pattern: aqua-pm-*-amd64
           path: dist
 
-      - name: Prepare release assets and checksums
+      - name: Validate packages and generate checksums
+        env:
+          SOURCE_SHA: ${{ steps.verify.outputs.source_sha }}
         shell: bash
         run: |
           set -euo pipefail
+
           mkdir -p release
-          cp dist/aqua-pm-forky-amd64/aqua-pm_0.6.1_amd64.deb release/aqua-pm_0.6.1_forky_amd64.deb
-          cp dist/aqua-pm-sid-amd64/aqua-pm_0.6.1_amd64.deb release/aqua-pm_0.6.1_sid_amd64.deb
-          dpkg-deb --info release/aqua-pm_0.6.1_forky_amd64.deb >/dev/null
-          dpkg-deb --info release/aqua-pm_0.6.1_sid_amd64.deb >/dev/null
-          (cd release && sha256sum *.deb > SHA256SUMS)
+
+          cp dist/aqua-pm-forky-amd64/aqua-pm_0.6.1_amd64.deb \
+            release/aqua-pm_0.6.1_forky_amd64.deb
+
+          cp dist/aqua-pm-sid-amd64/aqua-pm_0.6.1_amd64.deb \
+            release/aqua-pm_0.6.1_sid_amd64.deb
+
+          for package in release/*.deb; do
+            dpkg-deb --info "$package" >/dev/null
+
+            test "$(dpkg-deb -f "$package" Package)" = "aqua-pm"
+            test "$(dpkg-deb -f "$package" Version)" = "0.6.1"
+            test "$(dpkg-deb -f "$package" Architecture)" = "amd64"
+          done
+
+          (
+            cd release
+            sha256sum *.deb > SHA256SUMS
+          )
+
+          {
+            echo "Source commit: $SOURCE_SHA"
+            echo "Workflow run: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.run_id }}"
+            echo "Debian suites: Forky, Sid"
+            echo "Architecture: amd64"
+          } > release/BUILDINFO.txt
+
           cat release/SHA256SUMS
 
-      - name: Create rolling compatibility prerelease
+      - name: Publish rolling release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_SHA: ${{ steps.verify.outputs.source_sha }}
         shell: bash
         run: |
           set -euo pipefail
-          gh release create v0.6.1-debian-rolling release/* \
-            --repo "${GITHUB_REPOSITORY}" \
-            --target "${GITHUB_SHA}" \
-            --title "Aqua 0.6.1 — Debian Rolling Builds" \
-            --prerelease \
-            --notes "Debian rolling compatibility builds for Aqua 0.6.1. Both amd64 packages were built inside their target Debian suite containers and passed Go unit tests, race tests, go vet, package build, installation, CLI smoke checks, and package removal.\n\nAssets: Forky (Testing), Sid (Unstable), and SHA256SUMS. These are amd64 packages only. The original v0.6.1 release is unchanged."
+
+          TAG="v0.6.1-debian-rolling"
+
+          cat > release-notes.md <<EOF
+          Debian rolling compatibility builds for Aqua 0.6.1.
+
+          Packages were built and smoke-tested in Debian Forky and Sid.
+
+          Architecture: amd64
+
+          Source commit: $SOURCE_SHA
+
+          Assets:
+          - Forky
+          - Sid
+          - SHA256SUMS
+          - BUILDINFO.txt
+
+          The original v0.6.1 release remains unchanged.
+          EOF
+
+          if gh release view "$TAG" \
+            --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+
+            gh release edit "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Aqua 0.6.1 — Debian Rolling Builds" \
+              --notes-file release-notes.md \
+              --prerelease
+
+            gh release upload "$TAG" \
+              release/*.deb \
+              release/SHA256SUMS \
+              release/BUILDINFO.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              release/*.deb \
+              release/SHA256SUMS \
+              release/BUILDINFO.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$SOURCE_SHA" \
+              --title "Aqua 0.6.1 — Debian Rolling Builds" \
+              --prerelease \
+              --notes-file release-notes.md
+          fi

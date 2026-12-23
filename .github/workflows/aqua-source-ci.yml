@@ -1,47 +1,52 @@
+
 name: Aqua source CI
 
 on:
   push:
     branches: [main, "feature/**"]
     paths:
-      - "src/**"
+      - "source/0.6.1/**"
       - ".github/workflows/aqua-source-ci.yml"
+      - ".github/workflows/debian-rolling.yml"
   pull_request:
     paths:
-      - "src/**"
+      - "source/0.6.1/**"
       - ".github/workflows/aqua-source-ci.yml"
+      - ".github/workflows/debian-rolling.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: aqua-source-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    name: Go checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          go-version: "1.24.x"
-          cache-dependency-path: src/go.mod
+          go-version: "1.22.x"
+          cache: true
+          cache-dependency-path: source/0.6.1/go.mod
+
       - name: Unit tests
-        working-directory: src
+        working-directory: source/0.6.1
         run: go test ./...
+
       - name: Race tests
-        working-directory: src
+        working-directory: source/0.6.1
         run: go test -race ./...
+
       - name: Static analysis
-        working-directory: src
+        working-directory: source/0.6.1
         run: go vet ./...
-      - name: Build Debian package
-        working-directory: src
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y dpkg-dev
-          bash ./package-deb.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aqua-pm-0.6.2-debian-amd64
-          path: src/aqua-pm_0.6.2_amd64.deb
-          if-no-files-found: error
-          retention-days: 14

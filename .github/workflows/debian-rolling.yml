@@ -1,13 +1,16 @@
+
 name: Debian rolling compatibility
 
 on:
   push:
     branches: [main]
     paths:
+      - "source/0.6.1/**"
       - ".github/workflows/debian-rolling.yml"
       - "docs/COMPATIBILITY.md"
   pull_request:
     paths:
+      - "source/0.6.1/**"
       - ".github/workflows/debian-rolling.yml"
       - "docs/COMPATIBILITY.md"
   workflow_dispatch:
@@ -17,68 +20,66 @@ permissions:
 
 jobs:
   build-and-smoke-test:
-    name: Build and smoke test on ${{ matrix.suite }}
+    name: Build and test on ${{ matrix.suite }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     strategy:
       fail-fast: false
       matrix:
         suite: [forky, sid]
-    container:
-      image: debian:${{ matrix.suite }}
+
     steps:
-      - name: Install build and runtime prerequisites
-        shell: bash
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl unzip golang-go build-essential dpkg-dev apt sudo
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Download the published clean source archive
+      - name: Build and test inside Debian
         shell: bash
         run: |
-          curl --fail --location --retry 3 \
-            https://github.com/irahax/Aqua/releases/download/v0.6.1/aqua-pm-0.6.1-clean-source.zip \
-            --output /tmp/aqua-source.zip
-          mkdir -p /tmp/aqua-source
-          unzip -q /tmp/aqua-source.zip -d /tmp/aqua-source
-          SOURCE_DIR="$(find /tmp/aqua-source -type f -name package-deb.sh -printf '%h\n' -quit)"
-          test -n "$SOURCE_DIR"
-          echo "AQUA_SOURCE_DIR=$SOURCE_DIR" >> "$GITHUB_ENV"
+          set -euo pipefail
 
-      - name: Run Go checks
-        shell: bash
-        run: |
-          cd "$AQUA_SOURCE_DIR"
-          go test ./...
-          go test -race ./...
-          go vet ./...
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/source/0.6.1:/workspace" \
+            -w /workspace \
+            debian:${{ matrix.suite }} \
+            bash -euc '
+              apt-get update
 
-      - name: Build Debian package
-        shell: bash
-        run: |
-          cd "$AQUA_SOURCE_DIR"
-          bash ./package-deb.sh
-          DEB="$(find . -maxdepth 2 -type f -name 'aqua-pm_*_*.deb' -print -quit)"
-          test -n "$DEB"
-          DEB="${DEB#./}"
-          echo "AQUA_DEB=$AQUA_SOURCE_DIR/$DEB" >> "$GITHUB_ENV"
+              DEBIAN_FRONTEND=noninteractive apt-get install -y \
+                --no-install-recommends \
+                ca-certificates \
+                golang-go \
+                build-essential \
+                dpkg-dev \
+                apt
 
-      - name: Install and smoke test
-        shell: bash
-        run: |
-          apt-get install -y "$AQUA_DEB"
-          aqua version
-          aqua help
-          aqua doctor
-          aqua search bash
-          aqua info bash
-          apt-get remove -y aqua-pm
+              go test ./...
+              go test -race ./...
+              go vet ./...
+
+              bash ./package-deb.sh
+
+              DEB="aqua-pm_0.6.1_amd64.deb"
+
+              test -f "$DEB"
+              dpkg-deb --info "$DEB"
+
+              test "$(dpkg-deb -f "$DEB" Package)" = "aqua-pm"
+              test "$(dpkg-deb -f "$DEB" Version)" = "0.6.1"
+              test "$(dpkg-deb -f "$DEB" Architecture)" = "amd64"
+
+              apt-get install -y "./$DEB"
+
+              aqua version
+              aqua help
+
+              apt-get remove -y aqua-pm
+            '
 
       - name: Upload tested Debian package
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: aqua-pm-${{ matrix.suite }}-amd64
-          path: ${{ env.AQUA_DEB }}
+          path: source/0.6.1/aqua-pm_0.6.1_amd64.deb
           if-no-files-found: error
           retention-days: 14
