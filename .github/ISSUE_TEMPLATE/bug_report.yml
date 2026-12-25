@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible Aqua issue.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Check for an existing report first. Do not include credentials, private keys, or personal data."
+  - type: input
+    id: version
+    attributes:
+      label: Aqua version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution, architecture, and relevant system versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Redact tokens, private data, and secrets.
+      render: text
+    validations:
+      required: false
