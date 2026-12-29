@@ -3,7 +3,7 @@ _aqua_completions() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    commands="install remove purge download search info policy depends rdepends hold unhold update upgrade full-upgrade autoremove clean check verify security history list repos speed theme art doctor demo help version"
+    commands="install remove purge download search info policy depends rdepends hold unhold update upgrade safe-upgrade full-upgrade autoremove clean check verify security history list repos speed theme art doctor demo help version"
 
     case "$prev" in
         theme) COMPREPLY=( $(compgen -W "list set reset" -- "$cur") ); return ;;

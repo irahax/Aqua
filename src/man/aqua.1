@@ -52,10 +52,17 @@ Remove package holds.
 Refresh configured package indexes.
 .TP
 .B upgrade
-Upgrade installed packages.
+Perform a complete dependency-aware upgrade. APT may add or remove packages;
+Aqua displays a simulated plan and requires confirmation before changes.
+.TP
+.B safe-upgrade
+Use APT's conservative upgrade mode without removing packages. Some updates
+may remain held back.
 .TP
 .B full-upgrade
-Perform a full upgrade that may add or remove packages.
+Alias for
+.B upgrade
+.
 .TP
 .B autoremove
 Remove automatically installed packages no longer required.
@@ -98,7 +105,11 @@ Show ASCII cat art.
 Preview the animated progress display without changing packages.
 .SH SAFETY
 Package-changing operations require interactive confirmation and display an
-APT simulation first. Aqua refuses package mutations when standard input is
+APT simulation first. The default
+.B upgrade
+operation uses APT's full upgrade resolver; use
+.B safe-upgrade
+to avoid package removals. Aqua refuses package mutations when standard input is
 not an interactive terminal. Repository signature verification remains under
 the host APT configuration. Aqua does not sandbox package maintainer scripts.
 .SH COMPATIBILITY
