@@ -96,6 +96,26 @@ func TestAPTVerbMapsFullUpgrade(t *testing.T) {
 	}
 }
 
+func TestAPTVerbMapsUpgradeToDistUpgrade(t *testing.T) {
+	if got := aptVerb("upgrade"); got != "dist-upgrade" {
+		t.Fatalf("got %q, want dist-upgrade", got)
+	}
+}
+
+func TestAPTVerbMapsSafeUpgradeToUpgrade(t *testing.T) {
+	if got := aptVerb("safe-upgrade"); got != "upgrade" {
+		t.Fatalf("got %q, want upgrade", got)
+	}
+}
+
+func TestUpgradeModesRequireConfirmation(t *testing.T) {
+	for _, action := range []string{"upgrade", "safe-upgrade", "full-upgrade"} {
+		if !needsConfirmation(action) {
+			t.Errorf("%s must require an interactive confirmation", action)
+		}
+	}
+}
+
 func TestAPTVerbKeepsInstall(t *testing.T) {
 	if got := aptVerb("install"); got != "install" {
 		t.Fatalf("got %q, want install", got)

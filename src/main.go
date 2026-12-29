@@ -71,6 +71,9 @@ func main() {
 	case "upgrade":
 		noArgs(cmd, args)
 		runAPT("upgrade", nil, nil)
+	case "safe-upgrade":
+		noArgs(cmd, args)
+		runAPT("safe-upgrade", nil, nil)
 	case "full-upgrade", "dist-upgrade":
 		noArgs(cmd, args)
 		runAPT("full-upgrade", nil, nil)
@@ -143,8 +146,9 @@ func printHelp() {
 		helpRow("▶", "unhold <pkg...>", "Allow selected packages to upgrade"),
 		{{text: "  ✦  SYSTEM & SOURCES", color: purple + bold}},
 		helpRow("↻", "update", "Refresh software source indexes"),
-		helpRow("⬆", "upgrade", "Upgrade installed packages"),
-		helpRow("⇧", "full-upgrade", "Perform a full system upgrade"),
+		helpRow("⬆", "upgrade", "Apply all upgrades; preview package removals"),
+		helpRow("⇧", "safe-upgrade", "Upgrade without removing packages"),
+		helpRow("⇧", "full-upgrade", "Alias for upgrade"),
 		helpRow("⌁", "autoremove", "Clean up unused dependencies"),
 		helpRow("✓", "check", "Check dependency consistency"),
 		helpRow("▣", "verify", "Audit installed package files"),
@@ -321,7 +325,7 @@ func runAPT(action string, packages []string, requested []string) {
 
 func needsConfirmation(action string) bool {
 	switch action {
-	case "install", "remove", "purge", "upgrade", "full-upgrade", "autoremove":
+	case "install", "remove", "purge", "upgrade", "safe-upgrade", "full-upgrade", "autoremove":
 		return true
 	default:
 		return false
@@ -430,10 +434,14 @@ func aptCommand(action string, packages []string) (*exec.Cmd, error) {
 }
 
 func aptVerb(action string) string {
-	if action == "full-upgrade" {
+	switch action {
+	case "upgrade", "full-upgrade":
 		return "dist-upgrade"
+	case "safe-upgrade":
+		return "upgrade"
+	default:
+		return action
 	}
-	return action
 }
 
 func phaseLabel(action string) string {
@@ -448,6 +456,8 @@ func phaseLabel(action string) string {
 		return "REFRESHING REPOSITORIES"
 	case "upgrade", "full-upgrade":
 		return "UPGRADING SYSTEM"
+	case "safe-upgrade":
+		return "UPGRADING WITHOUT REMOVALS"
 	case "autoremove":
 		return "CLEANING UNUSED PACKAGES"
 	case "clean":

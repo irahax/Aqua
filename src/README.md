@@ -33,6 +33,7 @@ aqua purge htop
 aqua download htop
 aqua update
 aqua upgrade
+aqua safe-upgrade
 aqua full-upgrade
 aqua autoremove
 aqua clean
@@ -64,8 +65,9 @@ aqua doctor
 
 ### Safety behavior
 
-- Install, remove, purge, upgrade, full-upgrade, autoremove, hold, and unhold require a terminal confirmation.
+- Install, remove, purge, upgrade, safe-upgrade, full-upgrade, autoremove, hold, and unhold require a terminal confirmation.
 - Package-changing APT operations show a simulated plan first. If the plan has no package changes, Aqua reports that rather than showing a fake progress animation.
+- `aqua upgrade` runs APT's full upgrade resolver (`dist-upgrade`) so dependency transitions do not silently hold packages back; any proposed removals are shown in the preview and require confirmation. Use `aqua safe-upgrade` for the conservative `apt-get upgrade` behavior, which never removes packages but may keep some upgrades back.
 - Package arguments beginning with a dash or containing control line breaks are rejected.
 - Aqua does not pass options that disable package authentication, permit unauthenticated packages, or weaken repository signature checks.
 - Aqua does not edit repository definitions or signing keys.
