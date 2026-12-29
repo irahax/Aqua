@@ -6,6 +6,9 @@
 - Added aqua theme reset to restore the default Ocean theme.
 - Fixed short APT status error records so progress reports the actual error.
 - Added an Arch Linux port assessment; Arch support is not included yet.
+- Made `aqua upgrade` use the full APT upgrade resolver with a simulated plan and interactive confirmation.
+- Added `aqua safe-upgrade` for the conservative no-removal upgrade mode.
+- Added regression tests, shell completions, and manual-page guidance for both upgrade policies.
 
 ## 0.6.1
 
