@@ -24,7 +24,7 @@ impl DpkgBackend {
         );
         let spec = CommandSpec::new(
             "dpkg-query",
-            vec!["-W".into(), OsString::from(format)],
+            vec!["-W".into(), "-f".into(), OsString::from(format)],
             false,
         );
         let result = self.runner.execute(&spec, OutputMode::Capture)?;
