@@ -1,0 +1,20 @@
+[package]
+name = "aqua"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A modular package manager foundation for Debian-based Linux systems"
+license = "MIT"
+repository = "https://github.com/irahax/Aqua"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+thiserror = "2"
+
+[[bin]]
+name = "aqua"
+path = "src/main.rs"
+
+[lib]
+name = "aqua"
+path = "src/lib.rs"
