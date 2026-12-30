@@ -17,9 +17,12 @@ impl DpkgBackend {
     pub fn installed_packages(&self) -> Result<Vec<InstalledPackage>> {
         // Build dpkg-query's format string without confusing Rust or shell interpolation.
         let format = concat!(
-            "$", "{binary:Package}",
-            "\\t$", "{Version}",
-            "\\t$", "{db:Status-Abbrev}",
+            "$",
+            "{binary:Package}",
+            "\\t$",
+            "{Version}",
+            "\\t$",
+            "{db:Status-Abbrev}",
             "\\n"
         );
         let spec = CommandSpec::new(
