@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/aqua-hero.svg" alt="Aqua — choose your release, keep control" width="100%">
+  <img src="assets/aqua-cover.webp" alt="Aqua" width="100%">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="#overview">Overview</a> &nbsp;·&nbsp;
   <a href="#release-selection">Release selection</a> &nbsp;·&nbsp;
-  <a href="#command-reference">Commands</a> &nbsp;·&nbsp;
+  <a href="#commands">Commands</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#build-from-source">Build</a> &nbsp;·&nbsp;
   <a href="#implementation-status">Status</a>
@@ -32,22 +32,11 @@ Aqua is a Rust-based package-management frontend. It adds explicit version disco
 
 Aqua chooses **which package version to request**. APT still resolves dependencies and performs package transactions; dpkg remains the installed-package database.
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>01 / Version control</strong>
-      <p>Inspect indexed versions, accept a recommendation, or request an exact version.</p>
-    </td>
-    <td width="33%" valign="top">
-      <strong>02 / Release channels</strong>
-      <p>Choose Stable, Testing, or Unstable when those suites exist in configured APT sources.</p>
-    </td>
-    <td width="33%" valign="top">
-      <strong>03 / Debian-native</strong>
-      <p>Keep APT dependency resolution and dpkg package state instead of introducing a second package database.</p>
-    </td>
-  </tr>
-</table>
+| Capability | Description |
+|:--|:--|
+| **Version control** | Inspect indexed versions, accept a recommendation, or request an exact version. |
+| **Release channels** | Choose Stable, Testing, or Unstable when those suites exist in configured APT sources. |
+| **Debian-native** | Keep APT dependency resolution and dpkg package state instead of introducing a second package database. |
 
 ## Release selection
 
@@ -59,13 +48,7 @@ aqua install firefox
 
 Aqua reads the versions visible in configured APT indexes and presents a selectable list. The newest Stable version is recommended when available. If Stable has no indexed version, Aqua falls back to APT's candidate and then to the newest indexed version.
 
-<p align="center">
-  <img src="assets/aqua-selector.svg" alt="Illustrative Aqua release selector showing Stable, Testing and Unstable versions" width="100%">
-</p>
-
-<p align="center">
-  <sub>The graphic above is an illustrative preview. Package versions and repository names shown are sample values, not a live package listing.</sub>
-</p>
+In an interactive terminal, press **Enter** to accept the recommendation, enter a list number to choose another version, or enter **q** to cancel. When input or output is not a terminal, Aqua uses the recommended version automatically.
 
 Choose a channel explicitly:
 
@@ -87,8 +70,6 @@ Inspect versions without installing:
 aqua versions firefox
 ```
 
-In an interactive terminal, press **Enter** to accept the recommendation, enter a list number to choose another version, or enter **q** to cancel. When input or output is not a terminal, Aqua uses the recommended version automatically.
-
 ### Release channels
 
 | Channel | Role |
@@ -99,7 +80,7 @@ In an interactive terminal, press **Enter** to accept the recommendation, enter 
 
 Channel names are resolved from the APT suite and repository information already configured on the machine. Aqua does not silently add package sources or invent repository URLs.
 
-## Command reference
+## Commands
 
 | Command | Purpose |
 |:--|:--|
@@ -127,9 +108,17 @@ Use `--simulate` with supported system-changing commands to preview the planned 
 
 Aqua keeps its version and channel policy separate from the Debian package-management backend.
 
-<p align="center">
-  <img src="assets/aqua-architecture.svg" alt="Aqua execution flow: CLI, Aqua policy, APT transaction layer and dpkg database" width="100%">
-</p>
+```text
+CLI
+ └── Application layer
+      ├── Version discovery and selection
+      ├── Release channel policy
+      └── Debian backend
+           ├── AptBackend
+           │    └── apt-get / apt-cache
+           └── DpkgBackend
+                └── dpkg / dpkg-query
+```
 
 - **CLI and application layer** parse commands and coordinate operations.
 - **Version policy** discovers indexed releases, compares Debian versions, and selects an exact package version.
