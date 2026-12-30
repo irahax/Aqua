@@ -2,9 +2,11 @@ use std::sync::Arc;
 
 use clap::Parser;
 
-use crate::backend::DebianBackend;
+use crate::backend::{apt::AptBackend, DebianBackend};
 use crate::cli::{Cli, Commands};
-use crate::domain::PackageSpec;
+use crate::domain::{
+    latest_in_channel, recommended_version_index, InstalledPackage, PackageSpec, ReleaseChannel,
+};
 use crate::error::{AquaError, Result};
 use crate::process::SystemCommandRunner;
 
@@ -16,9 +18,28 @@ pub fn run() -> Result<()> {
     match cli.command {
         Commands::Update => backend.apt.update(),
 
-        Commands::Install { packages, simulate } => {
+        Commands::Install {
+            packages,
+            version,
+            channel,
+            simulate,
+        } => {
             let packages = parse_packages(packages)?;
-            backend.apt.install(&packages, simulate)
+            install_packages(&backend.apt, packages, version, channel, simulate)
+        }
+
+        Commands::Versions { package } => {
+            let package = PackageSpec::parse(package)?;
+            let versions = backend.apt.available_versions(&package)?;
+            let candidate = backend.apt.candidate_version(&package)?;
+            let recommended = recommended_version_index(&versions, candidate.as_deref())
+                .ok_or_else(|| AquaError::NoAvailableVersions(package.to_string()))?;
+            crate::ui::version_selector::display_versions(
+                package.as_str(),
+                &versions,
+                recommended,
+            );
+            Ok(())
         }
 
         Commands::Remove { packages, simulate } => {
@@ -47,7 +68,7 @@ pub fn run() -> Result<()> {
         }
 
         Commands::List => {
-            let mut packages = backend.dpkg.installed_packages()?;
+            let mut packages: Vec<InstalledPackage> = backend.dpkg.installed_packages()?;
             packages.sort_by(|left, right| left.name.cmp(&right.name));
 
             println!("{:<42} VERSION", "PACKAGE");
@@ -76,6 +97,98 @@ pub fn run() -> Result<()> {
             }
         }
     }
+}
+
+fn install_packages(
+    apt: &AptBackend,
+    packages: Vec<PackageSpec>,
+    requested_version: Option<String>,
+    requested_channel: Option<String>,
+    simulate: bool,
+) -> Result<()> {
+    let channel = requested_channel
+        .as_deref()
+        .map(|value| {
+            ReleaseChannel::parse(value)
+                .ok_or_else(|| AquaError::InvalidReleaseChannel(value.to_owned()))
+        })
+        .transpose()?;
+
+    if let Some(version) = requested_version {
+        if packages.len() != 1 {
+            return Err(AquaError::VersionRequiresSinglePackage);
+        }
+
+        let package = &packages[0];
+        let available = apt.available_versions(package)?;
+        let selected = available
+            .iter()
+            .find(|item| {
+                item.version == version
+                    && channel.is_none_or(|requested| item.channel == Some(requested))
+            })
+            .ok_or_else(|| AquaError::VersionNotFound {
+                package: package.to_string(),
+                version: version.clone(),
+            })?;
+
+        let selector = PackageSpec::parse(format!("{}={version}", package.as_str()))?;
+        return apt.install(&[selector], simulate, channel.or(selected.channel));
+    }
+
+    let mut selectors = Vec::with_capacity(packages.len());
+    let mut selected_channels = Vec::with_capacity(packages.len());
+
+    for package in packages {
+        let available = apt.available_versions(&package)?;
+
+        let selected = if let Some(channel) = channel {
+            latest_in_channel(&available, channel)
+                .cloned()
+                .ok_or_else(|| AquaError::NoVersionsInChannel {
+                    package: package.to_string(),
+                    channel: channel.to_string(),
+                })?
+        } else {
+            let candidate = apt.candidate_version(&package)?;
+            let recommended = recommended_version_index(&available, candidate.as_deref())
+                .ok_or_else(|| AquaError::NoAvailableVersions(package.to_string()))?;
+
+            crate::ui::version_selector::select_version(
+                package.as_str(),
+                &available,
+                recommended,
+            )?
+        };
+
+        if channel.is_some() {
+            eprintln!(
+                "aqua: selected {} from {} for {}",
+                selected.version,
+                selected
+                    .channel
+                    .map_or("external", |release| release.as_str()),
+                package
+            );
+        }
+
+        selectors.push(PackageSpec::parse(format!(
+            "{}={}",
+            package.as_str(),
+            selected.version
+        ))?);
+        selected_channels.push(selected.channel.or(channel));
+    }
+
+    // Keep a single APT transaction. A target release is only supplied when
+    // every selected package belongs to the same channel.
+    let target_release = selected_channels
+        .first()
+        .copied()
+        .filter(|first| selected_channels.iter().all(|item| item == first))
+        .flatten();
+
+    apt.install(&selectors, simulate, target_release)
 }
 
 fn parse_packages(values: Vec<String>) -> Result<Vec<PackageSpec>> {

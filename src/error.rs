@@ -17,6 +17,24 @@ pub enum AquaError {
     #[error("search query must not be empty or contain control characters")]
     InvalidSearchQuery,
 
+    #[error("no available versions found for package '{0}' in configured APT repositories")]
+    NoAvailableVersions(String),
+
+    #[error("package '{package}' has no available version in the '{channel}' channel")]
+    NoVersionsInChannel { package: String, channel: String },
+
+    #[error("version '{version}' of package '{package}' is not available in configured APT repositories")]
+    VersionNotFound { package: String, version: String },
+
+    #[error("invalid release channel: {0}")]
+    InvalidReleaseChannel(String),
+
+    #[error("the --version option requires exactly one package")]
+    VersionRequiresSinglePackage,
+
+    #[error("version selection was cancelled")]
+    SelectionCancelled,
+
     #[error("dpkg reported an inconsistent package database")]
     InconsistentPackageState,
 }

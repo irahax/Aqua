@@ -4,8 +4,8 @@ use clap::{Parser, Subcommand};
 #[command(
     name = "aqua",
     version,
-    about = "A modular package manager for Debian-based Linux systems",
-    long_about = "Aqua provides its own command interface while delegating package transactions to APT and package-state queries to dpkg."
+    about = "A powerful package manager for Percent Linux and Debian-based systems",
+    long_about = "Aqua provides version-aware package selection, release channels, and a focused command interface while APT and dpkg currently perform Debian package transactions."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -17,13 +17,25 @@ pub enum Commands {
     /// Refresh package indexes.
     Update,
 
-    /// Install one or more packages.
+    /// Install one or more packages, choosing a release when no version is specified.
     Install {
         #[arg(required = true, value_name = "PACKAGE")]
         packages: Vec<String>,
+        /// Install an exact version. This option requires exactly one package.
+        #[arg(long, value_name = "VERSION")]
+        version: Option<String>,
+        /// Select the latest available version from a release channel.
+        #[arg(long, value_name = "CHANNEL", value_parser = ["stable", "testing", "unstable"])]
+        channel: Option<String>,
         /// Show the planned transaction without changing the system.
         #[arg(long)]
         simulate: bool,
+    },
+
+    /// List all versions currently available in configured repositories.
+    Versions {
+        #[arg(value_name = "PACKAGE")]
+        package: String,
     },
 
     /// Remove packages while keeping their configuration files.
