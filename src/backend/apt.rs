@@ -92,9 +92,7 @@ impl AptBackend {
     }
 
     pub fn search(&self, query: &str) -> Result<String> {
-        if query.trim().is_empty()
-            || query.starts_with('-')
-            || query.chars().any(char::is_control)
+        if query.trim().is_empty() || query.starts_with('-') || query.chars().any(char::is_control)
         {
             return Err(AquaError::InvalidSearchQuery);
         }
