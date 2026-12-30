@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/aqua-cover.webp" alt="Aqua" width="100%">
+  <img src="assets/6fc9b8b6-fe62-4f6e-aa27-daeaee3b4e28.webp" alt="Aqua" width="100%">
 </p>
 
 <p align="center">
