@@ -9,13 +9,17 @@ pub struct PackageSpec(String);
 impl PackageSpec {
     pub fn parse(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
+        let bytes = value.as_bytes();
 
-        if value.is_empty()
-            || value.starts_with('-')
-            || !value
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"+.-:=~".contains(&byte))
-        {
+        let valid_edges = bytes
+            .first()
+            .is_some_and(u8::is_ascii_alphanumeric)
+            && bytes.last().is_some_and(u8::is_ascii_alphanumeric);
+        let valid_characters = bytes
+            .iter()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"+.-:=~".contains(byte));
+
+        if !valid_edges || !valid_characters {
             return Err(AquaError::InvalidPackageSpec(value));
         }
 
@@ -45,14 +49,27 @@ mod tests {
 
     #[test]
     fn accepts_common_package_selectors() {
-        for value in ["ripgrep", "libssl3:amd64", "demo=1:2.3-1", "libfoo++"] {
+        for value in [
+            "ripgrep",
+            "libssl3:amd64",
+            "demo=1:2.3-1",
+            "libfoo+bar",
+        ] {
             assert!(PackageSpec::parse(value).is_ok(), "{value}");
         }
     }
 
     #[test]
-    fn rejects_option_injection_and_whitespace() {
-        for value in ["--no-install", "two words", "pkg;id", "pkg\nname", ""] {
+    fn rejects_option_injection_action_suffixes_and_whitespace() {
+        for value in [
+            "--no-install",
+            "two words",
+            "pkg;id",
+            "pkg\nname",
+            "ripgrep+",
+            "ripgrep-",
+            "",
+        ] {
             assert!(PackageSpec::parse(value).is_err(), "{value:?}");
         }
     }
