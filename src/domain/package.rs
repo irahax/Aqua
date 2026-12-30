@@ -11,9 +11,7 @@ impl PackageSpec {
         let value = value.into();
         let bytes = value.as_bytes();
 
-        let valid_edges = bytes
-            .first()
-            .is_some_and(u8::is_ascii_alphanumeric)
+        let valid_edges = bytes.first().is_some_and(u8::is_ascii_alphanumeric)
             && bytes.last().is_some_and(u8::is_ascii_alphanumeric);
         let valid_characters = bytes
             .iter()
@@ -49,12 +47,7 @@ mod tests {
 
     #[test]
     fn accepts_common_package_selectors() {
-        for value in [
-            "ripgrep",
-            "libssl3:amd64",
-            "demo=1:2.3-1",
-            "libfoo+bar",
-        ] {
+        for value in ["ripgrep", "libssl3:amd64", "demo=1:2.3-1", "libfoo+bar"] {
             assert!(PackageSpec::parse(value).is_ok(), "{value}");
         }
     }
