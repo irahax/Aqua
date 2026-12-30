@@ -1,120 +1,192 @@
-# Aqua
+<p align="center">
+  <img src="assets/aqua-hero.svg" alt="Aqua — choose your release, keep control" width="100%">
+</p>
 
-Aqua is a powerful, Rust-based package manager for Percent Linux and Debian-based GNU/Linux systems. Its interface and visual identity follow Percent's dark palette with a restrained red accent. Aqua is designed as a serious system tool: compact output, explicit operations, and predictable package selection.
+<p align="center">
+  <a href="https://github.com/irahax/Aqua/actions/workflows/ci.yml"><img src="https://github.com/irahax/Aqua/actions/workflows/ci.yml/badge.svg" alt="Rust CI"></a>
+  <img src="https://img.shields.io/badge/Rust-2024-30271E?style=flat-square&logo=rust&logoColor=E8DCC8" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/backend-APT%20%2F%20dpkg-4C4136?style=flat-square" alt="APT and dpkg backend">
+  <img src="https://img.shields.io/badge/license-MIT-A51D32?style=flat-square" alt="MIT license">
+</p>
 
-## Current foundation
+<p align="center">
+  <strong>A version-aware package manager for Percent Linux and Debian-based systems.</strong>
+  <br>
+  Choose a release deliberately. Keep package transactions in the hands of APT.
+</p>
 
-- Rust 2024 application and library.
-- APT backend for update, install, remove, purge, upgrade, autoremove, clean, check, search, and show.
-- dpkg backend for installed-package inventory and package-database audit.
-- Argument-safe process execution: commands are launched directly, never through a shell.
-- Privilege escalation through sudo only when a system-changing operation needs it.
-- Debian-aware version comparison, including epochs and pre-release ordering.
-- Version discovery from configured APT indexes.
-- Interactive version selection with a recommended release.
-- Stable, Testing, and Unstable channel selection.
-- A focused terminal renderer using Percent's dark brown palette and red accent.
+<p align="center">
+  <a href="#overview">Overview</a> &nbsp;·&nbsp;
+  <a href="#release-selection">Release selection</a> &nbsp;·&nbsp;
+  <a href="#command-reference">Commands</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#build-from-source">Build</a> &nbsp;·&nbsp;
+  <a href="#implementation-status">Status</a>
+</p>
 
-APT remains responsible for dependency resolution and carrying out package transactions. Aqua selects the requested version and passes an exact package selector to APT.
+---
 
-## Release channels and versions
+## Overview
 
-Aqua recognizes three release channels:
+Aqua is a Rust-based package-management frontend. It adds explicit version discovery and release-channel selection to Debian package workflows without replacing the tools that already understand the system.
 
-- stable: the recommended channel for normal installations.
-- testing: newer packages undergoing testing.
-- unstable: the newest development packages.
+Aqua chooses **which package version to request**. APT still resolves dependencies and performs package transactions; dpkg remains the installed-package database.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <strong>01 / Version control</strong>
+      <p>Inspect indexed versions, accept a recommendation, or request an exact version.</p>
+    </td>
+    <td width="33%" valign="top">
+      <strong>02 / Release channels</strong>
+      <p>Choose Stable, Testing, or Unstable when those suites exist in configured APT sources.</p>
+    </td>
+    <td width="33%" valign="top">
+      <strong>03 / Debian-native</strong>
+      <p>Keep APT dependency resolution and dpkg package state instead of introducing a second package database.</p>
+    </td>
+  </tr>
+</table>
+
+## Release selection
 
 Run a normal install:
 
-    aqua install firefox
+```bash
+aqua install firefox
+```
 
-Aqua lists the versions available in configured APT repositories, groups them by channel, and marks a recommended version. The latest Stable version is preferred; if no Stable version is available, Aqua uses APT's candidate, then the newest indexed version. Press Enter to accept the recommendation, enter a number to choose another release, or q to cancel.
+Aqua reads the versions visible in configured APT indexes and presents a selectable list. The newest Stable version is recommended when available. If Stable has no indexed version, Aqua falls back to APT's candidate and then to the newest indexed version.
 
-Use a channel directly:
+<p align="center">
+  <img src="assets/aqua-selector.svg" alt="Illustrative Aqua release selector showing Stable, Testing and Unstable versions" width="100%">
+</p>
 
-    aqua install firefox --channel stable
-    aqua install firefox --channel testing
-    aqua install firefox --channel unstable
+<p align="center">
+  <sub>The graphic above is an illustrative preview. Package versions and repository names shown are sample values, not a live package listing.</sub>
+</p>
 
-Install an exact version:
+Choose a channel explicitly:
 
-    aqua install firefox --version 128.0-1
+```bash
+aqua install firefox --channel stable
+aqua install firefox --channel testing
+aqua install firefox --channel unstable
+```
 
-Inspect the available versions:
+Request one exact version:
 
-    aqua versions firefox
+```bash
+aqua install firefox --version 128.0-1
+```
 
-When standard input is not an interactive terminal, Aqua selects the recommended version automatically. Use --version or --channel to make non-interactive installs explicit.
+Inspect versions without installing:
 
-Channel names are resolved from the suite names exposed by APT. Configure the corresponding signed APT sources on the system before using a channel. Aqua does not add untrusted sources or invent repository URLs.
+```bash
+aqua versions firefox
+```
 
-## Repository and archive status
+In an interactive terminal, press **Enter** to accept the recommendation, enter a list number to choose another version, or enter **q** to cancel. When input or output is not a terminal, Aqua uses the recommended version automatically.
 
-The client-side channel and version-selection logic is implemented. It reads versions exposed by the configured APT indexes through apt-cache madison and delegates exact-version installation to APT.
+### Release channels
 
-The complete Aqua-hosted historical archive is not deployed yet. To make every retained upstream release selectable, the Aqua repository service must publish retained package versions in its signed indexes and keep the matching .deb files available. Official repository endpoints and signing-key details must be defined before those sources can be enabled. Until then, Aqua can select only versions present in the system's configured APT indexes.
+| Channel | Role |
+|:--|:--|
+| **Stable** | Recommended for normal installations. |
+| **Testing** | Newer packages undergoing testing. |
+| **Unstable** | Development packages and the newest available changes. |
 
-See docs/release-channels.md for the repository publishing contract and channel behavior.
+Channel names are resolved from the APT suite and repository information already configured on the machine. Aqua does not silently add package sources or invent repository URLs.
 
-## Requirements
+## Command reference
 
-- Linux with APT and dpkg installed.
-- Rust 1.85 or newer.
-- sudo for privileged operations when Aqua is not run as root.
+| Command | Purpose |
+|:--|:--|
+| `aqua update` | Refresh package indexes. |
+| `aqua install PACKAGE` | Select a release and install one or more packages. |
+| `aqua install PACKAGE --channel CHANNEL` | Select the newest indexed version in a channel. |
+| `aqua install PACKAGE --version VERSION` | Install an exact indexed version. |
+| `aqua install PACKAGE --simulate` | Preview an installation transaction. |
+| `aqua versions PACKAGE` | List indexed versions. |
+| `aqua remove PACKAGE` | Remove packages and keep configuration files. |
+| `aqua purge PACKAGE` | Remove packages and their configuration files. |
+| `aqua upgrade` | Upgrade installed packages. |
+| `aqua upgrade --full` | Allow dependency changes, like `apt-get dist-upgrade`. |
+| `aqua search QUERY` | Search configured package indexes. |
+| `aqua show PACKAGE` | Display package metadata. |
+| `aqua list` | List installed packages. |
+| `aqua autoremove` | Remove automatically installed packages no longer required. |
+| `aqua clean` | Clear downloaded package archives from APT's cache. |
+| `aqua check` | Check APT's dependency state. |
+| `aqua doctor` | Run APT and dpkg health checks. |
 
-## Build
-
-    cargo build
-    cargo test
-    cargo run -- --help
-
-## Commands
-
-    aqua update
-    aqua install ripgrep
-    aqua install ripgrep --channel stable
-    aqua install ripgrep --version 14.1.0-1
-    aqua versions ripgrep
-    aqua install ripgrep fd --simulate
-    aqua remove ripgrep
-    aqua purge ripgrep
-    aqua upgrade
-    aqua upgrade --full
-    aqua search "text editor"
-    aqua show ripgrep
-    aqua list
-    aqua autoremove
-    aqua autoremove --purge
-    aqua clean
-    aqua check
-    aqua doctor
-
-APT keeps its normal confirmation behavior. Aqua does not silently add --yes.
+Use `--simulate` with supported system-changing commands to preview the planned operation. APT keeps its normal confirmation behavior; Aqua does not silently add `--yes`.
 
 ## Architecture
 
-    CLI
-     └── Application layer
-          ├── Version discovery and selection
-          ├── Release channel policy
-          └── Debian backend
-               ├── AptBackend
-               │    └── apt-get / apt-cache
-               └── DpkgBackend
-                    └── dpkg / dpkg-query
+Aqua keeps its version and channel policy separate from the Debian package-management backend.
 
-The terminal presentation layer is kept separate from the package-management core. The current selector is deliberately lightweight; it can later be replaced by the selected Rust TUI framework without changing version discovery or installation logic.
+<p align="center">
+  <img src="assets/aqua-architecture.svg" alt="Aqua execution flow: CLI, Aqua policy, APT transaction layer and dpkg database" width="100%">
+</p>
 
-## Current limitations
+- **CLI and application layer** parse commands and coordinate operations.
+- **Version policy** discovers indexed releases, compares Debian versions, and selects an exact package version.
+- **APT backend** handles index refresh, dependency resolution, and package transactions.
+- **dpkg backend** reads installed-package information and audits the package database.
 
-- Debian/APT is the only implemented backend.
-- Version history is limited to versions published in configured APT indexes. APT does not expose upstream releases that repositories have removed from their indexes.
-- Aqua's own signed repositories, retained .deb archive, repository publisher, and official endpoints are not deployed yet.
-- PUR, package downloads, local package files, and Aqua-managed repository configuration are not implemented.
-- The commands use the host's APT configuration and trust settings.
-- Long-running package operations currently use APT's standard terminal output.
+Commands are launched directly rather than through a shell. Privilege escalation is requested through `sudo` only when a system-changing operation needs it.
+
+## Build from source
+
+### Requirements
+
+- Linux with APT and dpkg.
+- Rust 1.85 or newer.
+- `sudo` for privileged operations when Aqua is not run as root.
+
+### Build
+
+```bash
+git clone https://github.com/irahax/Aqua.git
+cd Aqua
+cargo build --release
+```
+
+Run the test suite and checks:
+
+```bash
+cargo test --all-targets
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+```
+
+The built executable is available at `target/release/aqua`.
+
+## Implementation status
+
+The current client includes:
+
+- APT operations for update, install, remove, purge, upgrade, autoremove, clean, check, search, and package details.
+- dpkg-backed installed-package listing and database audit.
+- Debian-aware version comparison, including epochs and pre-release ordering.
+- Version discovery from configured APT indexes.
+- Interactive release selection and non-interactive recommendation behavior.
+- Stable, Testing, and Unstable channel selection.
+- CI checks for formatting, tests, and Clippy.
+
+The following parts are **not deployed yet**:
+
+- Aqua-hosted signed APT repositories and official repository endpoints.
+- A retained historical package archive containing older versions and their matching `.deb` files.
+- Aqua-managed repository configuration, package downloads, local package-file installation, and PUR integration.
+- The planned full-screen TUI. The current version selector is a focused ANSI terminal interface.
+
+Until the Aqua archive is available, Aqua can select only versions present in the machine's configured APT indexes. It cannot restore an upstream version that those repositories no longer publish.
+
+See [the release-channel and repository contract](docs/release-channels.md) for the intended signed-repository model and historical-version requirements.
 
 ## License
 
-MIT
+Aqua is released under the [MIT License](LICENSE).
