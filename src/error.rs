@@ -9,10 +9,7 @@ pub enum AquaError {
     MissingCommand(String),
 
     #[error("command '{program}' failed with exit code {code:?}")]
-    CommandFailed {
-        program: String,
-        code: Option<i32>,
-    },
+    CommandFailed { program: String, code: Option<i32> },
 
     #[error("invalid package specification: {0}")]
     InvalidPackageSpec(String),
