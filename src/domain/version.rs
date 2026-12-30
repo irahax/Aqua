@@ -107,8 +107,8 @@ pub fn recommended_version_index(
         return latest_stable;
     }
 
-    if let Some(index) =
-        apt_candidate.and_then(|candidate| versions.iter().position(|item| item.version == candidate))
+    if let Some(index) = apt_candidate
+        .and_then(|candidate| versions.iter().position(|item| item.version == candidate))
     {
         return Some(index);
     }
