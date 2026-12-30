@@ -100,27 +100,23 @@ pub fn recommended_version_index(
         .iter()
         .enumerate()
         .filter(|(_, item)| item.channel == Some(ReleaseChannel::Stable))
-        .max_by(|(_, left), (_, right)| {
-            compare_debian_versions(&left.version, &right.version)
-        })
+        .max_by(|(_, left), (_, right)| compare_debian_versions(&left.version, &right.version))
         .map(|(index, _)| index);
 
     if latest_stable.is_some() {
         return latest_stable;
     }
 
-    if let Some(candidate) = apt_candidate {
-        if let Some(index) = versions.iter().position(|item| item.version == candidate) {
-            return Some(index);
-        }
+    if let Some(index) =
+        apt_candidate.and_then(|candidate| versions.iter().position(|item| item.version == candidate))
+    {
+        return Some(index);
     }
 
     versions
         .iter()
         .enumerate()
-        .max_by(|(_, left), (_, right)| {
-            compare_debian_versions(&left.version, &right.version)
-        })
+        .max_by(|(_, left), (_, right)| compare_debian_versions(&left.version, &right.version))
         .map(|(index, _)| index)
 }
 
@@ -136,8 +132,8 @@ fn channel_rank(channel: Option<ReleaseChannel>) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::{
-        compare_debian_versions, recommended_version_index, sort_versions_desc, PackageVersion,
-        ReleaseChannel,
+        PackageVersion, ReleaseChannel, compare_debian_versions, recommended_version_index,
+        sort_versions_desc,
     };
 
     fn entry(version: &str, channel: Option<ReleaseChannel>) -> PackageVersion {
@@ -193,10 +189,7 @@ mod tests {
             entry("2.8-1", Some(ReleaseChannel::Testing)),
         ];
 
-        assert_eq!(
-            recommended_version_index(&versions, Some("3.0-1")),
-            Some(1)
-        );
+        assert_eq!(recommended_version_index(&versions, Some("3.0-1")), Some(1));
     }
 
     #[test]
@@ -206,9 +199,6 @@ mod tests {
             entry("2.9-1", None),
         ];
 
-        assert_eq!(
-            recommended_version_index(&versions, Some("2.9-1")),
-            Some(1)
-        );
+        assert_eq!(recommended_version_index(&versions, Some("2.9-1")), Some(1));
     }
 }

@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use clap::Parser;
 
-use crate::backend::{apt::AptBackend, DebianBackend};
+use crate::backend::{DebianBackend, apt::AptBackend};
 use crate::cli::{Cli, Commands};
 use crate::domain::{
-    latest_in_channel, recommended_version_index, InstalledPackage, PackageSpec, ReleaseChannel,
+    InstalledPackage, PackageSpec, ReleaseChannel, latest_in_channel, recommended_version_index,
 };
 use crate::error::{AquaError, Result};
 use crate::process::SystemCommandRunner;
@@ -34,11 +34,7 @@ pub fn run() -> Result<()> {
             let candidate = backend.apt.candidate_version(&package)?;
             let recommended = recommended_version_index(&versions, candidate.as_deref())
                 .ok_or_else(|| AquaError::NoAvailableVersions(package.to_string()))?;
-            crate::ui::version_selector::display_versions(
-                package.as_str(),
-                &versions,
-                recommended,
-            );
+            crate::ui::version_selector::display_versions(package.as_str(), &versions, recommended);
             Ok(())
         }
 
@@ -154,11 +150,7 @@ fn install_packages(
             let recommended = recommended_version_index(&available, candidate.as_deref())
                 .ok_or_else(|| AquaError::NoAvailableVersions(package.to_string()))?;
 
-            crate::ui::version_selector::select_version(
-                package.as_str(),
-                &available,
-                recommended,
-            )?
+            crate::ui::version_selector::select_version(package.as_str(), &available, recommended)?
         };
 
         if channel.is_some() {

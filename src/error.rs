@@ -23,7 +23,9 @@ pub enum AquaError {
     #[error("package '{package}' has no available version in the '{channel}' channel")]
     NoVersionsInChannel { package: String, channel: String },
 
-    #[error("version '{version}' of package '{package}' is not available in configured APT repositories")]
+    #[error(
+        "version '{version}' of package '{package}' is not available in configured APT repositories"
+    )]
     VersionNotFound { package: String, version: String },
 
     #[error("invalid release channel: {0}")]

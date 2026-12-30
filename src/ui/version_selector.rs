@@ -36,7 +36,11 @@ pub fn select_version(
         display_versions(package, versions, recommended_index);
         print!(
             "{} ",
-            paint("Select a release [number / Enter = recommended / q = cancel]:", TEXT, true)
+            paint(
+                "Select a release [number / Enter = recommended / q = cancel]:",
+                TEXT,
+                true
+            )
         );
         io::stdout().flush()?;
 
@@ -62,11 +66,7 @@ pub fn select_version(
     }
 }
 
-pub fn display_versions(
-    package: &str,
-    versions: &[PackageVersion],
-    recommended_index: usize,
-) {
+pub fn display_versions(package: &str, versions: &[PackageVersion], recommended_index: usize) {
     let ansi = io::stdout().is_terminal();
 
     println!("{}", banner(ansi));
@@ -105,6 +105,8 @@ pub fn display_versions(
             None => MUTED,
         };
         let source = truncate(&item.repository, 52);
+        let version_text = format!("{:<24}", item.version);
+        let channel_text = format!("{channel:<11}");
         let marker = if index == recommended_index {
             paint("  RECOMMENDED", RED, ansi)
         } else {
@@ -112,10 +114,10 @@ pub fn display_versions(
         };
 
         println!(
-            " {:>3}  {:<24} {:<11} {}{}",
+            " {:>3}  {} {} {}{}",
             index + 1,
-            paint(&item.version, TEXT, ansi),
-            paint(channel, channel_color, ansi),
+            paint(&version_text, TEXT, ansi),
+            paint(&channel_text, channel_color, ansi),
             paint(&source, MUTED, ansi),
             marker
         );

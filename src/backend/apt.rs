@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use debversion::Version;
 
-use crate::domain::{sort_versions_desc, PackageSpec, PackageVersion, ReleaseChannel};
+use crate::domain::{PackageSpec, PackageVersion, ReleaseChannel, sort_versions_desc};
 use crate::error::{AquaError, Result};
 use crate::process::{CommandRunner, CommandSpec, OutputMode};
 
@@ -92,12 +92,7 @@ impl AptBackend {
         self.package_action("purge", packages, simulate)
     }
 
-    fn package_action(
-        &self,
-        action: &str,
-        packages: &[PackageSpec],
-        simulate: bool,
-    ) -> Result<()> {
+    fn package_action(&self, action: &str, packages: &[PackageSpec], simulate: bool) -> Result<()> {
         let mut args = vec![OsString::from(action)];
 
         if simulate {
