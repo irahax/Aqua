@@ -1,5 +1,7 @@
 use std::fmt;
 
+use debversion::Version;
+
 use crate::error::{AquaError, Result};
 
 /// A package name or an APT package selector such as name:amd64=1.2-3.
@@ -9,16 +11,35 @@ pub struct PackageSpec(String);
 impl PackageSpec {
     pub fn parse(value: impl Into<String>) -> Result<Self> {
         let value = value.into();
-        let bytes = value.as_bytes();
+        let invalid = || AquaError::InvalidPackageSpec(value.clone());
 
-        let valid_edges = bytes.first().is_some_and(u8::is_ascii_alphanumeric)
-            && bytes.last().is_some_and(u8::is_ascii_alphanumeric);
-        let valid_characters = bytes
-            .iter()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"+.-:=~".contains(byte));
+        let (package_and_arch, version) = match value.split_once('=') {
+            Some((selector, version)) if !version.is_empty() && !version.contains('=') => {
+                if version.parse::<Version>().is_err() {
+                    return Err(invalid());
+                }
+                (selector, Some(version))
+            }
+            Some(_) => return Err(invalid()),
+            None => (value.as_str(), None),
+        };
 
-        if !valid_edges || !valid_characters {
-            return Err(AquaError::InvalidPackageSpec(value));
+        let (name, architecture) = match package_and_arch.split_once(':') {
+            Some((name, architecture))
+                if !architecture.is_empty() && !architecture.contains(':') =>
+            {
+                (name, Some(architecture))
+            }
+            Some(_) => return Err(invalid()),
+            None => (package_and_arch, None),
+        };
+
+        if !valid_debian_token(name, b"+.-")
+            || name.len() < 2
+            || architecture.is_some_and(|arch| !valid_debian_token(arch, b"-"))
+            || version.is_some_and(|version| version.is_empty())
+        {
+            return Err(invalid());
         }
 
         Ok(Self(value))
@@ -27,6 +48,16 @@ impl PackageSpec {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+fn valid_debian_token(value: &str, extra: &[u8]) -> bool {
+    let bytes = value.as_bytes();
+    bytes.first().is_some_and(u8::is_ascii_lowercase)
+        || bytes.first().is_some_and(u8::is_ascii_digit)
+            && bytes.last().is_some_and(u8::is_ascii_alphanumeric)
+            && bytes
+                .iter()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || extra.contains(byte))
 }
 
 impl fmt::Display for PackageSpec {
@@ -47,7 +78,13 @@ mod tests {
 
     #[test]
     fn accepts_common_package_selectors() {
-        for value in ["ripgrep", "libssl3:amd64", "demo=1:2.3-1", "libfoo+bar"] {
+        for value in [
+            "ripgrep",
+            "libssl3:amd64",
+            "demo=1:2.3-1",
+            "libfoo+bar",
+            "libfoo:arm64=2.0~rc1-1",
+        ] {
             assert!(PackageSpec::parse(value).is_ok(), "{value}");
         }
     }
@@ -58,10 +95,26 @@ mod tests {
             "--no-install",
             "two words",
             "pkg;id",
-            "pkg\nname",
+            "pkg\\nname",
             "ripgrep+",
             "ripgrep-",
             "",
+        ] {
+            assert!(PackageSpec::parse(value).is_err(), "{value:?}");
+        }
+    }
+
+    #[test]
+    fn rejects_malformed_architecture_and_version_selectors() {
+        for value in [
+            "ripgrep:",
+            "ripgrep:amd64:arm64",
+            "ripgrep=1.0=2.0",
+            "ripgrep=",
+            "ripgrep=not-a-version",
+            "Ripgrep",
+            "r",
+            "ripgrep:bad_arch",
         ] {
             assert!(PackageSpec::parse(value).is_err(), "{value:?}");
         }
